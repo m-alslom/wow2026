@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بداية السمستر الجاي</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f7b48a; }
+  body { font-family: "Segoe UI", "SF Arabic", "Geeza Pro", Tahoma, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+  #score {
+    position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 18px; pointer-events: none;
+    color: #fff; font-size: 18px; font-weight: 700; line-height: 1.5;
+    font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px #2b1b4a99;
+  }
+  #msg {
+    position: fixed; left: 16px; right: 16px; top: 90%; transform: translateY(-50%);
+    text-align: center; color: #fff; pointer-events: none; line-height: 1.5;
+  }
+  #msg b { display: block; font-size: clamp(20px, 3.4vh, 32px); }
+  #msg span { font-size: clamp(14px, 2.1vh, 19px); }
+  #msg[hidden] { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="بداية السمستر الجاي: لعبة رجال يهرب من وحش"></canvas>
+<div id="score"></div>
+<div id="msg" role="status"></div>
+
+<script>
+const TITLE = "بداية السمستر الجاي";
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const scoreEl = document.getElementById("score"), msgEl = document.getElementById("msg");
+
+const GRAVITY = 2600, JUMP = 980, START_SPEED = 380, MAX_SPEED = 760, CHASE_GAP = 190;
+const TAU = Math.PI * 2;
+
+// أبعاد عالم اللعبة، مستقلة عن حجم الشاشة
+let W = 1000, H = 600, scale = 1, groundY = 480, manX = 340;
+let state = "ready";            // ready | run | caught
+let man, monster, obstacles, bits, speed, dist, nextGap, caughtT, scroll = 0, time = 0;
+let best = 0;
+try { best = +localStorage.getItem("semester-best") || 0; } catch {}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const oldX = manX;
+  scale = Math.min(innerHeight / 600, innerWidth / 640);
+  W = innerWidth / scale; H = innerHeight / scale;
+  canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  groundY = H * 0.8;
+  manX = Math.min(W * 0.34, 380);
+  if (monster) { monster.x += manX - oldX; for (const o of obstacles) o.x += manX - oldX; }
+}
+
+function reset() {
+  man = { y: 0, vy: 0, phase: 0 };                    // y = الارتفاع عن الأرض
+  monster = { x: manX - CHASE_GAP };
+  obstacles = []; bits = [];
+  speed = START_SPEED; dist = 0; nextGap = 500; caughtT = 0;
+}
+
+function setState(s) {
+  state = s;
+  if (s === "ready") msgEl.innerHTML = "<b>اهرب من الوحش!</b><span>اضغط مسافة أو المس الشاشة عشان تنط</span>";
+  if (s === "caught") msgEl.innerHTML = "<b>مسكك الوحش!</b><span>اضغط مسافة أو المس الشاشة وحاول مرة ثانية</span>";
+  msgEl.hidden = s !== "ready";                       // رسالة الخسارة تطلع بعد ما يمسكه
+  showScore();
+}
+function showScore() {
+  const m = Math.floor(dist / 50);
+  scoreEl.innerHTML = `المسافة: ${m} متر<br>الأفضل: ${Math.max(best, m)} متر`;
+}
+
+/* ---------- صوت ---------- */
+let audio;
+function beep(from, to, dur, type) {
+  try {
+    audio = audio || new AudioContext();
+    if (audio.state === "suspended") audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
+
+/* ---------- تحكم ---------- */
+let bufferT = 0;                                      // يحفظ الضغطة لو جات قبل الهبوط بشوي
+function press() {
+  if (state === "ready") { setState("run"); return; }
+  if (state === "caught") { if (caughtT > 1) { reset(); setState("run"); } return; }
+  bufferT = 0.12;
+}
+function release() { if (state === "run" && man.vy > 420) man.vy = 420; }   // ضغطة قصيرة = نطة أقصر
+const KEYS = ["Space", "ArrowUp", "KeyW", "Enter"];
+addEventListener("keydown", e => { if (KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); } });
+addEventListener("keyup", e => { if (KEYS.includes(e.code)) release(); });
+canvas.addEventListener("pointerdown", press);
+addEventListener("pointerup", release);
+addEventListener("pointercancel", release);
+addEventListener("resize", resize);
+
+/* ---------- منطق اللعبة ---------- */
+const KINDS = [
+  { type: "books", w: 50, h: 50 }, { type: "rock", w: 58, h: 40 },
+  { type: "crate", w: 48, h: 48 }, { type: "books", w: 50, h: 74 },
+];
+function spawn() {
+  const k = KINDS[Math.floor(Math.random() * KINDS.length)];
+  obstacles.push({ ...k, x: W + 60 });
+  nextGap = speed * (1.0 + Math.random() * 0.8);
+}
+function smash(o) {
+  for (let i = 0; i < 9; i++) bits.push({
+    x: o.x + Math.random() * o.w, y: groundY - Math.random() * o.h,
+    vx: Math.random() * 360 - 120, vy: -200 - Math.random() * 320, s: 5 + Math.random() * 8,
+    r: Math.random() * 6, life: 0.8, c: { books: "#e8574f", rock: "#8d86a6", crate: "#b9793f" }[o.type],
+  });
+}
+
+function update(dt) {
+  time += dt;
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 1400 * dt; b.r += 8 * dt; b.life -= dt; }
+  bits = bits.filter(b => b.life > 0);
+
+  if (state === "ready") { man.phase += 10 * dt; scroll += 160 * dt; return; }
+
+  if (state === "caught") {
+    caughtT += dt;
+    man.y = Math.max(0, man.y - 500 * dt);
+    const goal = manX - 78;
+    monster.x += (goal - monster.x) * Math.min(1, dt * 9);
+    if (caughtT > 1) msgEl.hidden = false;
+    return;
+  }
+
+  speed = Math.min(MAX_SPEED, speed + 9 * dt);
+  const dx = speed * dt;
+  scroll += dx; dist += dx; showScore();
+  man.phase += (9 + speed / 90) * dt;
+
+  bufferT -= dt;
+  if (bufferT > 0 && man.y === 0) { man.vy = JUMP; bufferT = 0; beep(320, 640, 0.14, "triangle"); }
+  man.y += man.vy * dt; man.vy -= GRAVITY * dt;
+  if (man.y <= 0) { man.y = 0; man.vy = 0; }
+
+  nextGap -= dx;
+  if (nextGap <= 0) spawn();
+  for (const o of obstacles) {
+    o.x -= dx;
+    if (o.x < manX + 15 && o.x + o.w > manX - 15 && man.y < o.h - 8) {
+      caughtT = 0;
+      best = Math.max(best, Math.floor(dist / 50));
+      try { localStorage.setItem("semester-best", best); } catch {}
+      beep(220, 45, 0.5, "sawtooth");
+      setState("caught");
+      return;
+    }
+    if (o.x < monster.x + 55) { smash(o); o.dead = true; }   // الوحش يكسر العقبات
+  }
+  obstacles = obstacles.filter(o => !o.dead);
+}
+
+/* ---------- رسم ---------- */
+function circle(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
+function box(x, y, w, h, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+
+// طرف من جزئين (يد أو رجل)؛ الزاوية 0 لتحت والموجب لقدام
+function limb(x, y, a1, a2, l1, l2, w, c, endC) {
+  const kx = x + Math.sin(a1) * l1, ky = y + Math.cos(a1) * l1;
+  const ex = kx + Math.sin(a2) * l2, ey = ky + Math.cos(a2) * l2;
+  ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(kx, ky); ctx.lineTo(ex, ey); ctx.stroke();
+  return [ex, ey, endC && circle(ex, ey, w * 0.6, endC)];
+}
+
+function hills(par, base, amp, c) {
+  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, groundY);
+  for (let x = 0; x <= W + 12; x += 12) {
+    const u = x + scroll * par;
+    ctx.lineTo(x, groundY - base - Math.sin(u / 170) * amp - Math.sin(u / 71 + 2) * amp * 0.35);
+  }
+  ctx.lineTo(W + 12, groundY); ctx.fill();
+}
+
+function drawWorld() {
+  const g = ctx.createLinearGradient(0, 0, 0, groundY);
+  g.addColorStop(0, "#3d3a8c"); g.addColorStop(0.45, "#a2619f"); g.addColorStop(0.8, "#f08d7e"); g.addColorStop(1, "#ffd08a");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, groundY);
+
+  circle(W * 0.78, groundY - 70, 78, "#ffe3a033"); circle(W * 0.78, groundY - 70, 52, "#ffe9b8");
+
+  // غيوم
+  for (let i = 0; i < 5; i++) {
+    const span = W + 260, x = (((i * span / 5 - scroll * 0.06) % span) + span) % span - 130;
+    const y = H * (0.1 + (i * 37 % 50) / 100), s = 0.7 + (i % 3) * 0.25;
+    ctx.fillStyle = "#ffffff26"; ctx.beginPath();
+    for (const [a, b, r] of [[-38, 6, 20], [-10, -6, 28], [24, 0, 24], [48, 8, 15]]) {
+      ctx.moveTo(x + a * s + r * s, y + b * s); ctx.arc(x + a * s, y + b * s, r * s, 0, TAU);
+    }
+    ctx.fill();
+  }
+
+  // العبارة في السماء
+  ctx.save();
+  ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const font = s => `900 ${s}px "Segoe UI", "SF Arabic", "Geeza Pro", Tahoma, sans-serif`;
+  ctx.font = font(100);
+  const size = Math.min(104, 100 * W * 0.86 / ctx.measureText(TITLE).width);
+  ctx.font = font(size);
+  const ty = H * 0.38 + Math.sin(time * 1.2) * 4;
+  ctx.shadowColor = "#2b1b4a88"; ctx.shadowBlur = 26 * scale; ctx.shadowOffsetY = 6 * scale;
+  ctx.fillStyle = "#fff"; ctx.fillText(TITLE, W / 2, ty);
+  ctx.restore();
+
+  hills(0.15, 60, 26, "#9c5a8c"); hills(0.35, 26, 16, "#6a3f78");
+
+  // الأرض
+  ctx.fillStyle = "#3a2450"; ctx.fillRect(0, groundY, W, H - groundY);
+  ctx.fillStyle = "#59c08a"; ctx.fillRect(0, groundY, W, 9);
+  ctx.fillStyle = "#4d3268";
+  for (let i = 0; i < W / 90 + 2; i++) {
+    const x = i * 90 - scroll % 90, n = i + Math.floor(scroll / 90);
+    ctx.beginPath(); ctx.roundRect(x, groundY + 20 + (n * 7 % 4) * 7, 26 + (n * 5 % 3) * 9, 5, 3); ctx.fill();
+  }
+}
+
+function drawObstacle(o) {
+  const x = o.x, y = groundY - o.h;
+  if (o.type === "books") {
+    const n = Math.round(o.h / 12.4), t = o.h / n, cs = ["#e8574f", "#3fa7d6", "#f4b942", "#59c08a"];
+    for (let i = 0; i < n; i++) {
+      const off = (i % 2) * 5, by = groundY - (i + 1) * t;
+      box(x + off, by, o.w - 5, t - 1, 3, cs[i % 4]);
+      ctx.fillStyle = "#fff6e0"; ctx.fillRect(x + off + 10, by + 3, o.w - 15, t - 7);
+    }
+  } else if (o.type === "rock") {
+    ctx.fillStyle = "#8d86a6"; ctx.beginPath();
+    ctx.moveTo(x, groundY); ctx.lineTo(x + 8, y + 14); ctx.lineTo(x + 26, y); ctx.lineTo(x + 46, y + 9); ctx.lineTo(x + o.w, groundY); ctx.fill();
+    ctx.fillStyle = "#b3adc7"; ctx.beginPath();
+    ctx.moveTo(x + 8, y + 14); ctx.lineTo(x + 26, y); ctx.lineTo(x + 30, y + 17); ctx.fill();
+  } else {
+    box(x, y, o.w, o.h, 4, "#8a5427"); box(x + 5, y + 5, o.w - 10, o.h - 10, 2, "#c98a4b");
+    ctx.strokeStyle = "#8a5427"; ctx.lineWidth = 6; ctx.beginPath();
+    ctx.moveTo(x + 7, y + 7); ctx.lineTo(x + o.w - 7, y + o.h - 7); ctx.stroke();
+  }
+}
+
+function drawMan() {
+  const skin = "#f0b68c", shirt = "#ffd23f", pants = "#23406e", shoe = "#fff";
+  const held = state === "caught" && caughtT > 0.35;
+  const p = man.phase, air = man.y > 0 && state === "run";
+  ctx.save();
+  if (held) {                                         // مرفوع في يد الوحش
+    const k = Math.min(1, (caughtT - 0.35) / 0.3);
+    ctx.translate(monster.x + 78 + k * 12, groundY - 44 - k * 56);
+    ctx.rotate(0.25 + Math.sin(time * 9) * 0.1);
+  } else {
+    ctx.translate(manX, groundY - man.y - 44);
+    ctx.rotate(state === "caught" ? Math.min(1.2, caughtT * 5) : air ? 0.05 : 0.14);
+  }
+  // نقطة الأصل = الحوض
+  const flail = Math.sin(time * 22);
+  const leg = ph => {
+    const a = held ? Math.sin(time * 18 + ph) * 0.8 : air ? (ph ? -0.7 : 1.1) : Math.sin(p + ph) * 0.95;
+    const bend = held ? 0.5 : air ? 1.1 : 0.25 + Math.max(0, Math.cos(p + ph)) * 1.25;
+    const [ex, ey] = limb(0, 0, a, a - bend, 21, 21, 10, pants);
+    box(ex - 5, ey - 4, 15, 8, 4, shoe);
+  };
+  const arm = ph => {
+    const a = held ? 2.6 + (ph ? flail : -flail) * 0.4 : air ? (ph ? 2 : -1.2) : Math.sin(p + ph) * 1.0;
+    limb(1, -31, a, a + (held ? 0.2 : 1.3), 15, 15, 8, shirt, skin);
+  };
+  arm(0); leg(Math.PI);
+  box(-10, -40, 21, 44, 9, shirt);
+  box(-21, -37, 14, 27, 5, "#e8574f");                // شنطة
+  leg(0); arm(Math.PI);
+  circle(3, -53, 14, skin);
+  ctx.fillStyle = "#2b1b1b"; ctx.beginPath(); ctx.arc(2, -56, 14.5, Math.PI * 0.8, Math.PI * 1.95); ctx.fill();
+  circle(10, -54, 3.6, "#fff"); circle(11, -54, 1.8, "#222");
+  ctx.fillStyle = "#7a2f2f"; ctx.beginPath(); ctx.ellipse(11, -45, 3, state === "run" && !air ? 2 : 4, 0, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function drawMonster(front) {
+  const grab = state === "caught", fur = "#5b2a86", dark = "#431c67";
+  const p = man.phase * 0.7, still = grab && caughtT > 0.45;
+  const bob = still ? Math.sin(time * 5) * 2 : Math.abs(Math.sin(p)) * 9;
+  ctx.save(); ctx.translate(monster.x, groundY - bob);
+
+  const reach = grab ? Math.min(1, caughtT / 0.65) : 0;
+  const a = 1.25 + reach * 0.75 + (grab ? 0 : Math.sin(p * 2) * 0.18);
+  if (front) {                                        // اليد القدامية فوق الرجال
+    const [hx, hy] = limb(34, -84, a, a + 0.15, 30, 30, 22, "#6d36a0");
+    for (const d of [-0.6, 0, 0.6]) limb(hx, hy, a + d, a + d, 8, 7, 7, "#f3e9d2");
+    ctx.restore(); return;
+  }
+
+  limb(30, -98, a + 0.35, a + 0.45, 28, 28, 20, dark);
+  for (const ph of [0, Math.PI]) {
+    const s = still ? (ph ? 0.2 : -0.2) : Math.sin(p + ph) * 0.7;
+    const [fx, fy] = limb(ph ? 20 : -20, -42, s, s - 0.2, 18, 18 + bob * 0.4, 26, dark);
+    box(fx - 13, fy - 2, 34, 13, 6, dark);
+  }
+  // الجسم بحواف فرو
+  ctx.fillStyle = fur; ctx.beginPath();
+  for (let i = 0; i <= 44; i++) {
+    const t = i / 44 * TAU, r = i % 2 ? 1 : 1.09;
+    ctx.lineTo(Math.cos(t) * 60 * r, -96 + Math.sin(t) * 70 * r);
+  }
+  ctx.fill();
+  // قرون
+  ctx.fillStyle = "#f3e9d2";
+  for (const s of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(s * 18 + 6, -158); ctx.quadraticCurveTo(s * 34 + 6, -178, s * 30 + 6, -198);
+    ctx.quadraticCurveTo(s * 50 + 6, -176, s * 42 + 6, -146); ctx.fill();
+  }
+  // عيون وحواجب
+  for (const ex of [6, 40]) {
+    circle(ex, -122, 14, "#fff27a"); circle(ex + 5, -120, 6, "#c81d25");
+  }
+  ctx.strokeStyle = dark; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.beginPath();
+  ctx.moveTo(-12, -142); ctx.lineTo(16, -131); ctx.moveTo(54, -141); ctx.lineTo(32, -131); ctx.stroke();
+  // فم وأسنان
+  const open = 16 + (still ? 4 : Math.abs(Math.sin(p * 2)) * 12);
+  ctx.fillStyle = "#2a0a1e"; ctx.beginPath(); ctx.ellipse(20, -84, 31, open, 0, 0, TAU); ctx.fill();
+  ctx.save(); ctx.clip(); ctx.fillStyle = "#fff"; ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const x = -11 + i * 10.5;
+    ctx.moveTo(x, -84 - open); ctx.lineTo(x + 10, -84 - open); ctx.lineTo(x + 5, -84 - open * 0.25);
+    ctx.moveTo(x, -84 + open); ctx.lineTo(x + 10, -84 + open); ctx.lineTo(x + 5, -84 + open * 0.4);
+  }
+  ctx.fill(); ctx.restore();
+  ctx.restore();
+}
+
+function shadow(x, w) { ctx.fillStyle = "#1c0f2b55"; ctx.beginPath(); ctx.ellipse(x, groundY + 5, w, 5, 0, 0, TAU); ctx.fill(); }
+
+function draw() {
+  drawWorld();
+  shadow(monster.x, 62);
+  if (state !== "caught") shadow(manX, Math.max(10, 24 - man.y * 0.07));
+  for (const o of obstacles) drawObstacle(o);
+  drawMonster(false); drawMan(); drawMonster(true);
+  for (const b of bits) {
+    ctx.save(); ctx.globalAlpha = Math.min(1, b.life * 2); ctx.translate(b.x, b.y); ctx.rotate(b.r);
+    ctx.fillStyle = b.c; ctx.fillRect(-b.s / 2, -b.s / 2, b.s, b.s); ctx.restore();
+  }
+}
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.033, Math.max(0, (t - last) / 1000)); last = t;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+resize(); reset(); setState("ready");
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
