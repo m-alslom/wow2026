@@ -2,362 +2,99 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>بداية السمستر الجاي</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار SOC 140</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #f7b48a; }
-  body { font-family: "Segoe UI", "SF Arabic", "Geeza Pro", Tahoma, sans-serif; user-select: none; -webkit-user-select: none; }
-  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
-  #score {
-    position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 18px; pointer-events: none;
-    color: #fff; font-size: 18px; font-weight: 700; line-height: 1.5;
-    font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px #2b1b4a99;
-  }
-  #msg {
-    position: fixed; left: 16px; right: 16px; top: 90%; transform: translateY(-50%);
-    text-align: center; color: #fff; pointer-events: none; line-height: 1.5;
-  }
-  #msg b { display: block; font-size: clamp(20px, 3.4vh, 32px); }
-  #msg span { font-size: clamp(14px, 2.1vh, 19px); }
-  #msg[hidden] { display: none; }
+:root{--bg:#eef2f6;--card:#fff;--ink:#14263b;--mute:#566a80;--line:#cbd6e1;--navy:#17365d;--ok:#1c7a4b;--okbg:#e2f4ea;--no:#b3372f;--nobg:#fbe8e6;--wait:#c98a16;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1822;--card:#182432;--ink:#e8eef5;--mute:#9db0c4;--line:#34475b;--navy:#8fb9ea;--ok:#5fcf95;--okbg:#17392a;--no:#f08d85;--nobg:#44211f;--wait:#e4ae48;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",Tahoma,system-ui,-apple-system,"Noto Sans Arabic",Arial,sans-serif}
+main{max-width:740px;margin:0 auto;padding:24px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+.plain{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:15px}
+#strip{display:grid;grid-template-columns:repeat(40,1fr);gap:3px;margin:18px 0 8px}
+#strip i{height:10px;border-radius:2px;background:var(--line)}
+#strip i.ok{background:var(--ok)}#strip i.wait{background:var(--wait)}
+.stats{display:flex;flex-wrap:wrap;gap:4px 22px;color:var(--mute);font-size:15px;margin-bottom:18px}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
+.again{color:var(--wait);font-weight:600;font-size:15px;margin:0 0 8px}
+#q{font-size:22px;line-height:1.45;font-weight:600;margin:0 0 6px;text-align:left}
+#tq{margin:0 0 20px;color:var(--mute);font-size:18px}
+.ar{display:block;color:var(--mute);font-size:16px;font-weight:400;text-align:right}
+.opt>span:last-child{flex:1;min-width:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hide-tr .ar,.hide-tr #tq{display:none}.hide-tr #q{margin-bottom:20px}
+#opts{display:grid;gap:10px}
+.opt{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:none;border:1.5px solid var(--line);border-radius:10px;padding:13px 16px;line-height:1.5}
+.opt>span:first-child{font-weight:700;color:var(--navy);flex:none;width:1.2em}
+@media(hover:hover){.opt:not([aria-disabled=true]):hover{border-color:var(--navy)}}
+.opt[aria-disabled=true]{cursor:default}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.no{border-color:var(--no);background:var(--nobg)}
+#msg{min-height:1.6em;margin:16px 0 0;font-weight:600}
+#msg.ok{color:var(--ok)}#msg.no{color:var(--no)}
+#end h2{margin:0 0 6px;font-size:26px}
+#end ul{list-style:none;padding:0;margin:18px 0;text-align:left}
+#end li{border-top:1px solid var(--line);padding:12px 0}
+#end li b{display:block;color:var(--ok)}#end li b .ar{color:var(--ok)}
+.go{background:var(--navy);color:var(--card);border:0;border-radius:10px;padding:11px 24px;font-weight:600}
+@media(max-width:480px){.card{padding:20px 16px}#q{font-size:19px}header{flex-wrap:wrap}h1{white-space:nowrap}#strip{grid-template-columns:repeat(20,1fr)}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="بداية السمستر الجاي: لعبة رجال يهرب من وحش"></canvas>
-<div id="score"></div>
-<div id="msg" role="status"></div>
-
+<main>
+<header><h1>اختبار <bdi>SOC 140</bdi></h1><div class="tools"><button class="plain" id="tr">إخفاء الترجمة</button><button class="plain" id="restart">ابدأ من جديد</button></div></header>
+<div id="strip" aria-hidden="true"></div>
+<div class="stats"><span>أُتقنت: <b id="s1"></b></span><span>متبقية: <b id="s2"></b></span><span>منها مؤجلة: <b id="s3"></b></span></div>
+<section class="card" id="play">
+<p class="again" id="again">سؤال مؤجل، حاول مرة أخرى</p>
+<h2 id="q" dir="ltr" lang="en" tabindex="-1" style="outline:none"></h2>
+<p id="tq"></p>
+<div id="opts" dir="ltr" lang="en"></div>
+<p id="msg" role="status"></p>
+</section>
+<section class="card" id="end" hidden>
+<h2>أتقنت كل الأسئلة</h2><p id="score"></p>
+<ul id="missed" dir="ltr" lang="en"></ul>
+<button class="go" id="again2">جولة جديدة بترتيب مختلف</button>
+</section>
+</main>
 <script>
-const TITLE = "بداية السمستر الجاي";
-const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
-const scoreEl = document.getElementById("score"), msgEl = document.getElementById("msg");
-
-const GRAVITY = 2600, JUMP = 980, START_SPEED = 380, MAX_SPEED = 760, CHASE_GAP = 190;
-const TAU = Math.PI * 2;
-
-// أبعاد عالم اللعبة، مستقلة عن حجم الشاشة
-let W = 1000, H = 600, scale = 1, groundY = 480, manX = 340;
-let state = "ready";            // ready | run | caught
-let man, monster, obstacles, bits, speed, dist, nextGap, caughtT, scroll = 0, time = 0;
-let best = 0;
-try { best = +localStorage.getItem("semester-best") || 0; } catch {}
-
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const oldX = manX;
-  scale = Math.min(innerHeight / 600, innerWidth / 640);
-  W = innerWidth / scale; H = innerHeight / scale;
-  canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr);
-  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-  groundY = H * 0.8;
-  manX = Math.min(W * 0.34, 380);
-  if (monster) { monster.x += manX - oldX; for (const o of obstacles) o.x += manX - oldX; }
-}
-
-function reset() {
-  man = { y: 0, vy: 0, phase: 0 };                    // y = الارتفاع عن الأرض
-  monster = { x: manX - CHASE_GAP };
-  obstacles = []; bits = [];
-  speed = START_SPEED; dist = 0; nextGap = 500; caughtT = 0;
-}
-
-function setState(s) {
-  state = s;
-  if (s === "ready") msgEl.innerHTML = "<b>اهرب من الوحش!</b><span>اضغط مسافة أو المس الشاشة عشان تنط</span>";
-  if (s === "caught") msgEl.innerHTML = "<b>مسكك الوحش!</b><span>اضغط مسافة أو المس الشاشة وحاول مرة ثانية</span>";
-  msgEl.hidden = s !== "ready";                       // رسالة الخسارة تطلع بعد ما يمسكه
-  showScore();
-}
-function showScore() {
-  const m = Math.floor(dist / 50);
-  scoreEl.innerHTML = `المسافة: ${m} متر<br>الأفضل: ${Math.max(best, m)} متر`;
-}
-
-/* ---------- صوت ---------- */
-let audio;
-function beep(from, to, dur, type) {
-  try {
-    audio = audio || new AudioContext();
-    if (audio.state === "suspended") audio.resume();
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
-    g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
-  } catch {}
-}
-
-/* ---------- تحكم ---------- */
-let bufferT = 0;                                      // يحفظ الضغطة لو جات قبل الهبوط بشوي
-function press() {
-  if (state === "ready") { setState("run"); return; }
-  if (state === "caught") { if (caughtT > 1) { reset(); setState("run"); } return; }
-  bufferT = 0.12;
-}
-function release() { if (state === "run" && man.vy > 420) man.vy = 420; }   // ضغطة قصيرة = نطة أقصر
-const KEYS = ["Space", "ArrowUp", "KeyW", "Enter"];
-addEventListener("keydown", e => { if (KEYS.includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); } });
-addEventListener("keyup", e => { if (KEYS.includes(e.code)) release(); });
-canvas.addEventListener("pointerdown", press);
-addEventListener("pointerup", release);
-addEventListener("pointercancel", release);
-addEventListener("resize", resize);
-
-/* ---------- منطق اللعبة ---------- */
-const KINDS = [
-  { type: "books", w: 50, h: 50 }, { type: "rock", w: 58, h: 40 },
-  { type: "crate", w: 48, h: 48 }, { type: "books", w: 50, h: 74 },
-];
-function spawn() {
-  const k = KINDS[Math.floor(Math.random() * KINDS.length)];
-  obstacles.push({ ...k, x: W + 60 });
-  nextGap = speed * (1.0 + Math.random() * 0.8);
-}
-function smash(o) {
-  for (let i = 0; i < 9; i++) bits.push({
-    x: o.x + Math.random() * o.w, y: groundY - Math.random() * o.h,
-    vx: Math.random() * 360 - 120, vy: -200 - Math.random() * 320, s: 5 + Math.random() * 8,
-    r: Math.random() * 6, life: 0.8, c: { books: "#e8574f", rock: "#8d86a6", crate: "#b9793f" }[o.type],
-  });
-}
-
-function update(dt) {
-  time += dt;
-  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 1400 * dt; b.r += 8 * dt; b.life -= dt; }
-  bits = bits.filter(b => b.life > 0);
-
-  if (state === "ready") { man.phase += 10 * dt; scroll += 160 * dt; return; }
-
-  if (state === "caught") {
-    caughtT += dt;
-    man.y = Math.max(0, man.y - 500 * dt);
-    const goal = manX - 78;
-    monster.x += (goal - monster.x) * Math.min(1, dt * 9);
-    if (caughtT > 1) msgEl.hidden = false;
-    return;
-  }
-
-  speed = Math.min(MAX_SPEED, speed + 9 * dt);
-  const dx = speed * dt;
-  scroll += dx; dist += dx; showScore();
-  man.phase += (9 + speed / 90) * dt;
-
-  bufferT -= dt;
-  if (bufferT > 0 && man.y === 0) { man.vy = JUMP; bufferT = 0; beep(320, 640, 0.14, "triangle"); }
-  man.y += man.vy * dt; man.vy -= GRAVITY * dt;
-  if (man.y <= 0) { man.y = 0; man.vy = 0; }
-
-  nextGap -= dx;
-  if (nextGap <= 0) spawn();
-  for (const o of obstacles) {
-    o.x -= dx;
-    if (o.x < manX + 15 && o.x + o.w > manX - 15 && man.y < o.h - 8) {
-      caughtT = 0;
-      best = Math.max(best, Math.floor(dist / 50));
-      try { localStorage.setItem("semester-best", best); } catch {}
-      beep(220, 45, 0.5, "sawtooth");
-      setState("caught");
-      return;
-    }
-    if (o.x < monster.x + 55) { smash(o); o.dead = true; }   // الوحش يكسر العقبات
-  }
-  obstacles = obstacles.filter(o => !o.dead);
-}
-
-/* ---------- رسم ---------- */
-function circle(x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
-function box(x, y, w, h, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
-
-// طرف من جزئين (يد أو رجل)؛ الزاوية 0 لتحت والموجب لقدام
-function limb(x, y, a1, a2, l1, l2, w, c, endC) {
-  const kx = x + Math.sin(a1) * l1, ky = y + Math.cos(a1) * l1;
-  const ex = kx + Math.sin(a2) * l2, ey = ky + Math.cos(a2) * l2;
-  ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = ctx.lineJoin = "round";
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(kx, ky); ctx.lineTo(ex, ey); ctx.stroke();
-  return [ex, ey, endC && circle(ex, ey, w * 0.6, endC)];
-}
-
-function hills(par, base, amp, c) {
-  ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, groundY);
-  for (let x = 0; x <= W + 12; x += 12) {
-    const u = x + scroll * par;
-    ctx.lineTo(x, groundY - base - Math.sin(u / 170) * amp - Math.sin(u / 71 + 2) * amp * 0.35);
-  }
-  ctx.lineTo(W + 12, groundY); ctx.fill();
-}
-
-function drawWorld() {
-  const g = ctx.createLinearGradient(0, 0, 0, groundY);
-  g.addColorStop(0, "#3d3a8c"); g.addColorStop(0.45, "#a2619f"); g.addColorStop(0.8, "#f08d7e"); g.addColorStop(1, "#ffd08a");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, groundY);
-
-  circle(W * 0.78, groundY - 70, 78, "#ffe3a033"); circle(W * 0.78, groundY - 70, 52, "#ffe9b8");
-
-  // غيوم
-  for (let i = 0; i < 5; i++) {
-    const span = W + 260, x = (((i * span / 5 - scroll * 0.06) % span) + span) % span - 130;
-    const y = H * (0.1 + (i * 37 % 50) / 100), s = 0.7 + (i % 3) * 0.25;
-    ctx.fillStyle = "#ffffff26"; ctx.beginPath();
-    for (const [a, b, r] of [[-38, 6, 20], [-10, -6, 28], [24, 0, 24], [48, 8, 15]]) {
-      ctx.moveTo(x + a * s + r * s, y + b * s); ctx.arc(x + a * s, y + b * s, r * s, 0, TAU);
-    }
-    ctx.fill();
-  }
-
-  // العبارة في السماء
-  ctx.save();
-  ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const font = s => `900 ${s}px "Segoe UI", "SF Arabic", "Geeza Pro", Tahoma, sans-serif`;
-  ctx.font = font(100);
-  const size = Math.min(104, 100 * W * 0.86 / ctx.measureText(TITLE).width);
-  ctx.font = font(size);
-  const ty = H * 0.38 + Math.sin(time * 1.2) * 4;
-  ctx.shadowColor = "#2b1b4a88"; ctx.shadowBlur = 26 * scale; ctx.shadowOffsetY = 6 * scale;
-  ctx.fillStyle = "#fff"; ctx.fillText(TITLE, W / 2, ty);
-  ctx.restore();
-
-  hills(0.15, 60, 26, "#9c5a8c"); hills(0.35, 26, 16, "#6a3f78");
-
-  // الأرض
-  ctx.fillStyle = "#3a2450"; ctx.fillRect(0, groundY, W, H - groundY);
-  ctx.fillStyle = "#59c08a"; ctx.fillRect(0, groundY, W, 9);
-  ctx.fillStyle = "#4d3268";
-  for (let i = 0; i < W / 90 + 2; i++) {
-    const x = i * 90 - scroll % 90, n = i + Math.floor(scroll / 90);
-    ctx.beginPath(); ctx.roundRect(x, groundY + 20 + (n * 7 % 4) * 7, 26 + (n * 5 % 3) * 9, 5, 3); ctx.fill();
-  }
-}
-
-function drawObstacle(o) {
-  const x = o.x, y = groundY - o.h;
-  if (o.type === "books") {
-    const n = Math.round(o.h / 12.4), t = o.h / n, cs = ["#e8574f", "#3fa7d6", "#f4b942", "#59c08a"];
-    for (let i = 0; i < n; i++) {
-      const off = (i % 2) * 5, by = groundY - (i + 1) * t;
-      box(x + off, by, o.w - 5, t - 1, 3, cs[i % 4]);
-      ctx.fillStyle = "#fff6e0"; ctx.fillRect(x + off + 10, by + 3, o.w - 15, t - 7);
-    }
-  } else if (o.type === "rock") {
-    ctx.fillStyle = "#8d86a6"; ctx.beginPath();
-    ctx.moveTo(x, groundY); ctx.lineTo(x + 8, y + 14); ctx.lineTo(x + 26, y); ctx.lineTo(x + 46, y + 9); ctx.lineTo(x + o.w, groundY); ctx.fill();
-    ctx.fillStyle = "#b3adc7"; ctx.beginPath();
-    ctx.moveTo(x + 8, y + 14); ctx.lineTo(x + 26, y); ctx.lineTo(x + 30, y + 17); ctx.fill();
-  } else {
-    box(x, y, o.w, o.h, 4, "#8a5427"); box(x + 5, y + 5, o.w - 10, o.h - 10, 2, "#c98a4b");
-    ctx.strokeStyle = "#8a5427"; ctx.lineWidth = 6; ctx.beginPath();
-    ctx.moveTo(x + 7, y + 7); ctx.lineTo(x + o.w - 7, y + o.h - 7); ctx.stroke();
-  }
-}
-
-function drawMan() {
-  const skin = "#f0b68c", shirt = "#ffd23f", pants = "#23406e", shoe = "#fff";
-  const held = state === "caught" && caughtT > 0.35;
-  const p = man.phase, air = man.y > 0 && state === "run";
-  ctx.save();
-  if (held) {                                         // مرفوع في يد الوحش
-    const k = Math.min(1, (caughtT - 0.35) / 0.3);
-    ctx.translate(monster.x + 78 + k * 12, groundY - 44 - k * 56);
-    ctx.rotate(0.25 + Math.sin(time * 9) * 0.1);
-  } else {
-    ctx.translate(manX, groundY - man.y - 44);
-    ctx.rotate(state === "caught" ? Math.min(1.2, caughtT * 5) : air ? 0.05 : 0.14);
-  }
-  // نقطة الأصل = الحوض
-  const flail = Math.sin(time * 22);
-  const leg = ph => {
-    const a = held ? Math.sin(time * 18 + ph) * 0.8 : air ? (ph ? -0.7 : 1.1) : Math.sin(p + ph) * 0.95;
-    const bend = held ? 0.5 : air ? 1.1 : 0.25 + Math.max(0, Math.cos(p + ph)) * 1.25;
-    const [ex, ey] = limb(0, 0, a, a - bend, 21, 21, 10, pants);
-    box(ex - 5, ey - 4, 15, 8, 4, shoe);
-  };
-  const arm = ph => {
-    const a = held ? 2.6 + (ph ? flail : -flail) * 0.4 : air ? (ph ? 2 : -1.2) : Math.sin(p + ph) * 1.0;
-    limb(1, -31, a, a + (held ? 0.2 : 1.3), 15, 15, 8, shirt, skin);
-  };
-  arm(0); leg(Math.PI);
-  box(-10, -40, 21, 44, 9, shirt);
-  box(-21, -37, 14, 27, 5, "#e8574f");                // شنطة
-  leg(0); arm(Math.PI);
-  circle(3, -53, 14, skin);
-  ctx.fillStyle = "#2b1b1b"; ctx.beginPath(); ctx.arc(2, -56, 14.5, Math.PI * 0.8, Math.PI * 1.95); ctx.fill();
-  circle(10, -54, 3.6, "#fff"); circle(11, -54, 1.8, "#222");
-  ctx.fillStyle = "#7a2f2f"; ctx.beginPath(); ctx.ellipse(11, -45, 3, state === "run" && !air ? 2 : 4, 0, 0, TAU); ctx.fill();
-  ctx.restore();
-}
-
-function drawMonster(front) {
-  const grab = state === "caught", fur = "#5b2a86", dark = "#431c67";
-  const p = man.phase * 0.7, still = grab && caughtT > 0.45;
-  const bob = still ? Math.sin(time * 5) * 2 : Math.abs(Math.sin(p)) * 9;
-  ctx.save(); ctx.translate(monster.x, groundY - bob);
-
-  const reach = grab ? Math.min(1, caughtT / 0.65) : 0;
-  const a = 1.25 + reach * 0.75 + (grab ? 0 : Math.sin(p * 2) * 0.18);
-  if (front) {                                        // اليد القدامية فوق الرجال
-    const [hx, hy] = limb(34, -84, a, a + 0.15, 30, 30, 22, "#6d36a0");
-    for (const d of [-0.6, 0, 0.6]) limb(hx, hy, a + d, a + d, 8, 7, 7, "#f3e9d2");
-    ctx.restore(); return;
-  }
-
-  limb(30, -98, a + 0.35, a + 0.45, 28, 28, 20, dark);
-  for (const ph of [0, Math.PI]) {
-    const s = still ? (ph ? 0.2 : -0.2) : Math.sin(p + ph) * 0.7;
-    const [fx, fy] = limb(ph ? 20 : -20, -42, s, s - 0.2, 18, 18 + bob * 0.4, 26, dark);
-    box(fx - 13, fy - 2, 34, 13, 6, dark);
-  }
-  // الجسم بحواف فرو
-  ctx.fillStyle = fur; ctx.beginPath();
-  for (let i = 0; i <= 44; i++) {
-    const t = i / 44 * TAU, r = i % 2 ? 1 : 1.09;
-    ctx.lineTo(Math.cos(t) * 60 * r, -96 + Math.sin(t) * 70 * r);
-  }
-  ctx.fill();
-  // قرون
-  ctx.fillStyle = "#f3e9d2";
-  for (const s of [-1, 1]) {
-    ctx.beginPath(); ctx.moveTo(s * 18 + 6, -158); ctx.quadraticCurveTo(s * 34 + 6, -178, s * 30 + 6, -198);
-    ctx.quadraticCurveTo(s * 50 + 6, -176, s * 42 + 6, -146); ctx.fill();
-  }
-  // عيون وحواجب
-  for (const ex of [6, 40]) {
-    circle(ex, -122, 14, "#fff27a"); circle(ex + 5, -120, 6, "#c81d25");
-  }
-  ctx.strokeStyle = dark; ctx.lineWidth = 8; ctx.lineCap = "round"; ctx.beginPath();
-  ctx.moveTo(-12, -142); ctx.lineTo(16, -131); ctx.moveTo(54, -141); ctx.lineTo(32, -131); ctx.stroke();
-  // فم وأسنان
-  const open = 16 + (still ? 4 : Math.abs(Math.sin(p * 2)) * 12);
-  ctx.fillStyle = "#2a0a1e"; ctx.beginPath(); ctx.ellipse(20, -84, 31, open, 0, 0, TAU); ctx.fill();
-  ctx.save(); ctx.clip(); ctx.fillStyle = "#fff"; ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const x = -11 + i * 10.5;
-    ctx.moveTo(x, -84 - open); ctx.lineTo(x + 10, -84 - open); ctx.lineTo(x + 5, -84 - open * 0.25);
-    ctx.moveTo(x, -84 + open); ctx.lineTo(x + 10, -84 + open); ctx.lineTo(x + 5, -84 + open * 0.4);
-  }
-  ctx.fill(); ctx.restore();
-  ctx.restore();
-}
-
-function shadow(x, w) { ctx.fillStyle = "#1c0f2b55"; ctx.beginPath(); ctx.ellipse(x, groundY + 5, w, 5, 0, 0, TAU); ctx.fill(); }
-
-function draw() {
-  drawWorld();
-  shadow(monster.x, 62);
-  if (state !== "caught") shadow(manX, Math.max(10, 24 - man.y * 0.07));
-  for (const o of obstacles) drawObstacle(o);
-  drawMonster(false); drawMan(); drawMonster(true);
-  for (const b of bits) {
-    ctx.save(); ctx.globalAlpha = Math.min(1, b.life * 2); ctx.translate(b.x, b.y); ctx.rotate(b.r);
-    ctx.fillStyle = b.c; ctx.fillRect(-b.s / 2, -b.s / 2, b.s, b.s); ctx.restore();
-  }
-}
-
-let last = 0;
-function frame(t) {
-  const dt = Math.min(0.033, Math.max(0, (t - last) / 1000)); last = t;
-  update(dt); draw();
-  requestAnimationFrame(frame);
-}
-resize(); reset(); setState("ready");
-requestAnimationFrame(frame);
+// a = index of the correct option inside o
+const Q=[{"q": "Which of the following best illustrates the learning benefit of listening?", "o": ["Lina listens to a friend who needs emotional support.", "Lina listens to a classmate and learns a faster way to solve a problem.", "Lina listens to a podcast for enjoyment.", "Lina listens to encourage a friend to continue speaking."], "a": 1, "tq": "أي مما يلي يوضح بأفضل شكل فائدة التعلّم من الاستماع؟", "to": ["تستمع لينا إلى صديقة تحتاج إلى دعم عاطفي.", "تستمع لينا إلى زميلة وتتعلم طريقة أسرع لحل مسألة.", "تستمع لينا إلى بودكاست للاستمتاع.", "تستمع لينا لتشجيع صديقة على مواصلة الحديث."]}, {"q": "A speaker presents evidence that challenges your opinion. Which response demonstrates an open mind?", "o": ["Dismiss the evidence because you disagree.", "Change your opinion because the speaker sounds confident.", "Focus only on details that support your view.", "Consider how well the evidence supports the claim before making a judgment."], "a": 3, "tq": "يعرض متحدث أدلة تتعارض مع رأيك. أي استجابة تدل على الانفتاح الذهني؟", "to": ["رفض الأدلة لأنك لا تتفق معها.", "تغيير رأيك لأن المتحدث يبدو واثقًا.", "التركيز فقط على التفاصيل التي تدعم رأيك.", "النظر في مدى دعم الأدلة للادعاء قبل إصدار الحكم."]}, {"q": "Which of the following is an example of a back-channeling cue?", "o": ["Briefly saying “I see” while the speaker continues talking.", "Asking for an example after the speaker finishes talking.", "Interrupting the speaker to explain your own view.", "Summarizing the message after the speaker finishes talking."], "a": 0, "tq": "أي مما يلي مثال على إشارات المتابعة أثناء الاستماع (back-channeling)؟", "to": ["قول «فهمت» باختصار بينما يواصل المتحدث كلامه.", "طلب مثال بعد أن ينتهي المتحدث من كلامه.", "مقاطعة المتحدث لشرح وجهة نظرك.", "تلخيص الرسالة بعد أن ينتهي المتحدث من كلامه."]}, {"q": "A classmate says, “I was quiet because I needed time to think.” Which response demonstrates thinking empathy?", "o": ["“I get nervous in class too.”", "“You should try speaking up sooner.”", "“You wanted time to organize your thoughts before speaking.”", "“I agree that the discussion moved too quickly.”"], "a": 2, "tq": "يقول زميل: «كنت صامتًا لأنني احتجت إلى وقت للتفكير». أي رد يدل على التعاطف الفكري (thinking empathy)؟", "to": ["«أنا أيضًا أتوتر في الصف».", "«كان عليك أن تتكلم في وقت أبكر».", "«أردت وقتًا لترتيب أفكارك قبل التحدث».", "«أوافقك أن النقاش سار بسرعة كبيرة»."]}, {"q": "Which pair consists entirely of verbal messages?", "o": ["A voicemail and a handwritten note.", "A text message and a smile.", "A spoken greeting and a wave.", "A nod and a hand signal."], "a": 0, "tq": "أي زوج يتكون بالكامل من رسائل لفظية؟", "to": ["رسالة صوتية وملاحظة مكتوبة بخط اليد.", "رسالة نصية وابتسامة.", "تحية منطوقة وتلويحة باليد.", "إيماءة بالرأس وإشارة باليد."]}, {"q": "Which statement about a meeting summary demonstrates allness?", "o": ["“The summary records the main decisions.”", "“Two people may remember different details.”", "“The summary tells us everything there is to know about the meeting.”", "“The summary leaves out some of the discussion.”"], "a": 2, "tq": "أي عبارة عن ملخص اجتماع تدل على الشمولية المطلقة (allness)؟", "to": ["«يسجل الملخص القرارات الرئيسية».", "«قد يتذكر شخصان تفاصيل مختلفة».", "«يخبرنا الملخص بكل ما يمكن معرفته عن الاجتماع».", "«لا يذكر الملخص بعض ما دار في النقاش»."]}, {"q": "Which request most clearly respects a classmate’s right to be independent?", "o": ["“Please check my slides before you go home.”", "“Can you check my slides now? I told the group you would.”", "“I would appreciate it if you checked my slides before doing your own work.”", "“Could you check my slides if you have time?”"], "a": 3, "tq": "أي طلب يحترم بأوضح شكل حق الزميل في الاستقلالية؟", "to": ["«من فضلك راجع شرائحي قبل أن تذهب إلى البيت».", "«هل يمكنك مراجعة شرائحي الآن؟ أخبرت المجموعة أنك ستفعل».", "«سأكون ممتنًا لو راجعت شرائحي قبل أن تنجز عملك».", "«هل يمكنك مراجعة شرائحي إن كان لديك وقت؟»"]}, {"q": "Two teammates disagree about a project plan. Which response best demonstrates confirmation?", "o": ["“Let us move on to someone else.”", "“I disagree, so we can end this discussion.”", "“I will discuss the plan with the others after you leave.”", "“Thanks for sharing your view. I would like to hear more about your reasoning.”"], "a": 3, "tq": "يختلف عضوان في الفريق حول خطة مشروع. أي رد يدل بأفضل شكل على التأكيد والتقبّل (confirmation)؟", "to": ["«لننتقل إلى شخص آخر».", "«لا أوافق، لذا يمكننا إنهاء هذا النقاش».", "«سأناقش الخطة مع الآخرين بعد أن تغادر».", "«شكرًا لمشاركة رأيك. أود أن أسمع المزيد عن أسبابك»."]}, {"q": "Which of the following primarily serves to express an emotion through nonverbal communication?", "o": ["Pointing to an empty seat to show a guest where to sit.", "Smiling with relief after hearing that a friend is safe.", "Raising a finger to ask for an opportunity to speak.", "Holding up three fingers to indicate how many people are coming."], "a": 1, "tq": "أي مما يلي يهدف أساسًا إلى التعبير عن شعور من خلال التواصل غير اللفظي؟", "to": ["الإشارة إلى مقعد فارغ لإرشاد ضيف إلى مكان جلوسه.", "الابتسام بارتياح بعد سماع أن صديقًا بخير.", "رفع الإصبع لطلب فرصة للتحدث.", "رفع ثلاثة أصابع للدلالة على عدد القادمين."]}, {"q": "Which of the following primarily regulates the flow of a conversation?", "o": ["Turning toward a quiet group member and gesturing for them to speak next.", "Nodding while saying “yes” to reinforce your answer.", "Giving a thumbs-up instead of saying “good job.”", "Frowning after hearing disappointing news."], "a": 0, "tq": "أي مما يلي ينظم أساسًا سير المحادثة؟", "to": ["الالتفات إلى عضو صامت في المجموعة والإشارة إليه ليتحدث بعد ذلك.", "الإيماء بالرأس مع قول «نعم» لتعزيز إجابتك.", "رفع الإبهام بدلًا من قول «أحسنت».", "العبوس بعد سماع أخبار مخيبة."]}, {"q": "Which of the following is classified under body movements rather than body appearance?", "o": ["Height.", "Emblems.", "Ethnicity.", "Skin color."], "a": 1, "tq": "أي مما يلي يُصنَّف ضمن حركات الجسم وليس ضمن مظهر الجسم؟", "to": ["الطول.", "الإشارات الرمزية (Emblems).", "الانتماء العرقي.", "لون البشرة."]}, {"q": "Which guideline for improved reception refers specifically to directing your attention toward the speaker’s message?", "o": ["Look for feedback.", "Avoid distractions.", "Maintain your role as a listener.", "Focus attention."], "a": 3, "tq": "أي إرشاد لتحسين الاستقبال يشير تحديدًا إلى توجيه انتباهك نحو رسالة المتحدث؟", "to": ["ابحث عن التغذية الراجعة.", "تجنب المشتتات.", "حافظ على دورك كمستمع.", "ركّز انتباهك."]}, {"q": "Which technique involves recognizing the main ideas of a message to improve memory?", "o": ["Repeating names.", "Asking questions when in doubt.", "Identifying the central ideas.", "Taking notes."], "a": 2, "tq": "أي أسلوب يتضمن التعرف على الأفكار الرئيسية في الرسالة لتحسين تذكرها؟", "to": ["تكرار الأسماء.", "طرح الأسئلة عند الشك.", "تحديد الأفكار المركزية.", "تدوين الملاحظات."]}, {"q": "Which guideline for effective responding emphasizes truthfulness?", "o": ["Express support.", "Use verbal back-channeling cues.", "Use nonverbal back-channeling cues.", "Be honest in your responses."], "a": 3, "tq": "أي إرشاد للاستجابة الفعالة يؤكد على الصدق؟", "to": ["عبّر عن الدعم.", "استخدم إشارات المتابعة اللفظية.", "استخدم إشارات المتابعة غير اللفظية.", "كن صادقًا في ردودك."]}, {"q": "What is feeling empathy?", "o": ["Recognizing another person’s feelings without sharing them.", "Expressing only your own feelings.", "Ignoring the other person’s feelings.", "Expressing that you feel what the other person is feeling."], "a": 3, "tq": "ما هو التعاطف الشعوري (feeling empathy)؟", "to": ["إدراك مشاعر شخص آخر دون مشاركته إياها.", "التعبير عن مشاعرك أنت فقط.", "تجاهل مشاعر الشخص الآخر.", "التعبير عن أنك تشعر بما يشعر به الشخص الآخر."]}, {"q": "What is it called when two people use the same words but attach different meanings to them?", "o": ["Face-saving.", "Bypassing.", "Cooperation.", "Deception."], "a": 1, "tq": "ماذا يُسمى استخدام شخصين للكلمات نفسها مع إعطائها معاني مختلفة؟", "to": ["حفظ ماء الوجه.", "تباين المعنى (Bypassing).", "التعاون.", "الخداع."]}, {"q": "Which principle involves both parties making an effort to help each other understand the messages being communicated?", "o": ["The principle of face-saving.", "The principle of self-denigration.", "The principle of cooperation.", "The principle of deception."], "a": 2, "tq": "أي مبدأ يتضمن بذل الطرفين جهدًا لمساعدة بعضهما على فهم الرسائل المتبادلة؟", "to": ["مبدأ حفظ ماء الوجه.", "مبدأ التقليل من الذات.", "مبدأ التعاون.", "مبدأ الخداع."]}, {"q": "Which type of deception is intended to make yourself look good?", "o": ["Self-enhancement deception.", "Selfish deception.", "Pro-social deception.", "Anti-social deception."], "a": 0, "tq": "أي نوع من الخداع يهدف إلى إظهار نفسك بصورة جيدة؟", "to": ["خداع تحسين صورة الذات.", "الخداع الأناني.", "الخداع لصالح الآخرين (Pro-social).", "الخداع المؤذي للآخرين (Anti-social)."]}, {"q": "Which two functions of nonverbal communication emphasize part of a verbal message and add nuances of meaning to it, respectively?", "o": ["Contradict and Accent.", "Complement and Contradict.", "Accent and Complement.", "Complement and Accent."], "a": 2, "tq": "ما وظيفتا التواصل غير اللفظي اللتان تؤكد أولاهما جزءًا من الرسالة اللفظية وتضيف ثانيتهما إليها ظلالًا من المعنى، على الترتيب؟", "to": ["المناقضة والتأكيد.", "التكميل والمناقضة.", "التأكيد والتكميل.", "التكميل والتأكيد."]}, {"q": "Which two functions of nonverbal communication restate a verbal message and take its place, respectively?", "o": ["Regulate and Repeat.", "Repeat and Substitute.", "Substitute and Regulate.", "Substitute and Repeat."], "a": 1, "tq": "ما وظيفتا التواصل غير اللفظي اللتان تعيد أولاهما الرسالة اللفظية وتحل ثانيتهما محلها، على الترتيب؟", "to": ["التنظيم والتكرار.", "التكرار والاستبدال.", "الاستبدال والتنظيم.", "الاستبدال والتكرار."]}, {"q": "Which category of artifactual communication specifically focuses on garments and accessories worn by individuals?", "o": ["Color communication.", "Space decoration.", "Body movements.", "Clothing and body adornments."], "a": 3, "tq": "أي فئة من التواصل بالمقتنيات (artifactual) تركز تحديدًا على الملابس والإكسسوارات التي يرتديها الأفراد؟", "to": ["التواصل بالألوان.", "تزيين المكان.", "حركات الجسم.", "الملابس وزينة الجسم."]}, {"q": "When encoding nonverbal messages, your nonverbal signals should:", "o": ["Contradict your words.", "Be consistent with your words.", "Hide the meaning of your words.", "Be unrelated to your words."], "a": 1, "tq": "عند ترميز الرسائل غير اللفظية (إرسالها)، ينبغي أن تكون إشاراتك غير اللفظية:", "to": ["مناقضة لكلماتك.", "متسقة مع كلماتك.", "مخفية لمعنى كلماتك.", "غير مرتبطة بكلماتك."]}, {"q": "What does an empathic listener seek to understand?", "o": ["The speaker’s thoughts and feelings.", "Only the facts.", "Only the speaker’s mistakes.", "How to give quick advice."], "a": 0, "tq": "ما الذي يسعى المستمع المتعاطف إلى فهمه؟", "to": ["أفكار المتحدث ومشاعره.", "الحقائق فقط.", "أخطاء المتحدث فقط.", "كيفية تقديم نصيحة سريعة."]}, {"q": "At which stage of the listening process does the listener judge the message?", "o": ["Receiving.", "Evaluating.", "Remembering.", "Responding."], "a": 1, "tq": "في أي مرحلة من عملية الاستماع يحكم المستمع على الرسالة؟", "to": ["الاستقبال.", "التقييم.", "التذكر.", "الاستجابة."]}, {"q": "Sara decides that the speaker is wrong before hearing the full explanation. Which listening barrier does this illustrate?", "o": ["Distraction.", "Lack of appropriate focus.", "Premature judgment.", "Biases and prejudices."], "a": 2, "tq": "تقرر سارة أن المتحدث مخطئ قبل سماع الشرح كاملًا. أي عائق من عوائق الاستماع يوضحه ذلك؟", "to": ["التشتت.", "غياب التركيز المناسب.", "الحكم المسبق المتسرع.", "التحيزات والأحكام المتعصبة."]}, {"q": "Hind associates the word “home” with feelings of warmth and happiness. Which concept does this illustrate?", "o": ["Denotation.", "Bypassing.", "Face-saving.", "Connotation."], "a": 3, "tq": "تربط هند كلمة «البيت» بمشاعر الدفء والسعادة. أي مفهوم يوضحه ذلك؟", "to": ["المعنى الحرفي (Denotation).", "تباين المعنى (Bypassing).", "حفظ ماء الوجه.", "المعنى الإيحائي (Connotation)."]}, {"q": "Which of the following best demonstrates the principle of face-saving?", "o": ["Correcting someone’s mistake in front of everyone.", "Correcting someone’s mistake privately and politely.", "Laughing at someone’s mistake.", "Ignoring the person completely."], "a": 1, "tq": "أي مما يلي يوضح بأفضل شكل مبدأ حفظ ماء الوجه؟", "to": ["تصحيح خطأ شخص أمام الجميع.", "تصحيح خطأ شخص على انفراد وبأدب.", "الضحك على خطأ شخص.", "تجاهل الشخص تمامًا."]}, {"q": "According to the four-type classification of deception, which purpose specifically distinguishes anti-social deception from the other three types?", "o": ["Lying to make a friend happy.", "Lying to harm someone.", "Lying to make yourself look better.", "Lying to protect yourself."], "a": 1, "tq": "وفقًا للتصنيف الرباعي للخداع، أي غرض يميّز تحديدًا الخداع المؤذي للآخرين (anti-social) عن الأنواع الثلاثة الأخرى؟", "to": ["الكذب لإسعاد صديق.", "الكذب لإيذاء شخص ما.", "الكذب لتظهر بصورة أفضل.", "الكذب لحماية نفسك."]}, {"q": "In the context of forming and managing impressions, what is a common purpose of smiling at another person?", "o": ["To be believed.", "To excuse failure.", "To secure help.", "To be liked."], "a": 3, "tq": "في سياق تكوين الانطباعات وإدارتها، ما الغرض الشائع من الابتسام لشخص آخر؟", "to": ["أن يصدقك الآخرون.", "تبرير الفشل.", "الحصول على المساعدة.", "أن تنال محبة الآخرين."]}, {"q": "A speaker uses vocal emphasis and clear gestures to persuade an audience. What is the primary purpose of this behavior?", "o": ["To express emotions only.", "To regulate the conversation.", "To influence others.", "To remember past experiences."], "a": 2, "tq": "يستخدم متحدث التشديد الصوتي وإيماءات واضحة لإقناع الجمهور. ما الغرض الأساسي من هذا السلوك؟", "to": ["التعبير عن المشاعر فقط.", "تنظيم المحادثة.", "التأثير في الآخرين.", "تذكر تجارب سابقة."]}, {"q": "Which sense is associated with olfactory communication?", "o": ["Hearing.", "Sight.", "Smell.", "Touch."], "a": 2, "tq": "أي حاسة ترتبط بالتواصل الشمّي (olfactory)؟", "to": ["السمع.", "البصر.", "الشم.", "اللمس."]}, {"q": "Which of the following is recommended for improving understanding during listening?", "o": ["Ask questions.", "Ignore what you already know.", "Interrupt the speaker to share your own story.", "Ignore the speaker’s main message."], "a": 0, "tq": "أي مما يلي يُنصح به لتحسين الفهم أثناء الاستماع؟", "to": ["اطرح الأسئلة.", "تجاهل ما تعرفه مسبقًا.", "قاطع المتحدث لتشارك قصتك.", "تجاهل الرسالة الرئيسية للمتحدث."]}, {"q": "Which listening fallacy involves specialized words or expressions that are difficult for people outside a particular profession or group to understand?", "o": ["Jargon.", "Euphemisms.", "Weasel words.", "Gobbledygook."], "a": 0, "tq": "أي مغالطة من مغالطات الاستماع تتضمن كلمات أو تعبيرات متخصصة يصعب فهمها على من هم خارج مهنة أو مجموعة معينة؟", "to": ["المصطلحات المتخصصة (Jargon).", "التعبيرات الملطَّفة (Euphemisms).", "الكلمات المراوغة (Weasel words).", "الكلام المعقد المبهم (Gobbledygook)."]}, {"q": "Which of the following demonstrates polite listening?", "o": ["Checking your phone unnecessarily during the conversation.", "Interrupting the speaker to share your view.", "Maintaining eye contact.", "Changing the subject while the speaker is talking."], "a": 2, "tq": "أي مما يلي يدل على الاستماع المهذب؟", "to": ["تفقد هاتفك دون داعٍ أثناء المحادثة.", "مقاطعة المتحدث لمشاركة رأيك.", "الحفاظ على التواصل البصري.", "تغيير الموضوع أثناء حديث المتحدث."]}, {"q": "What are snarl words?", "o": ["Highly negative words.", "Highly positive words.", "Words with only a dictionary meaning.", "Words that are always polite."], "a": 0, "tq": "ما هي الكلمات الهجومية (snarl words)؟", "to": ["كلمات شديدة السلبية.", "كلمات شديدة الإيجابية.", "كلمات لها معنى قاموسي فقط.", "كلمات مهذبة دائمًا."]}, {"q": "What does netiquette refer to?", "o": ["Rules for preparing written reports.", "Rules for organizing business meetings.", "Rules for politeness when communicating online.", "Rules for interpreting body movements."], "a": 2, "tq": "إلامَ يشير مصطلح netiquette؟", "to": ["قواعد إعداد التقارير المكتوبة.", "قواعد تنظيم اجتماعات العمل.", "قواعد التهذيب عند التواصل عبر الإنترنت.", "قواعد تفسير حركات الجسم."]}, {"q": "What is truth bias?", "o": ["Assuming that the other person is lying.", "Assuming, in most situations, that the other person is telling the truth.", "Withholding judgment until the message is verified.", "Assuming that the speaker has good intentions, regardless of the accuracy of the message."], "a": 1, "tq": "ما هو الانحياز للصدق (truth bias)؟", "to": ["افتراض أن الشخص الآخر يكذب.", "افتراض أن الشخص الآخر يقول الحقيقة في معظم المواقف.", "تأجيل الحكم حتى يتم التحقق من الرسالة.", "افتراض أن نوايا المتحدث حسنة بغض النظر عن دقة الرسالة."]}, {"q": "What does contradict mean in nonverbal communication?", "o": ["Repeating a verbal message.", "Adding meaning to a verbal message.", "Emphasizing part of a verbal message.", "Conveying a message that differs from the one expressed verbally."], "a": 3, "tq": "ماذا تعني المناقضة (contradict) في التواصل غير اللفظي؟", "to": ["تكرار رسالة لفظية.", "إضافة معنى إلى رسالة لفظية.", "تأكيد جزء من رسالة لفظية.", "نقل رسالة تختلف عن الرسالة المعبَّر عنها لفظيًا."]}, {"q": "Which of the following is a channel of nonverbal communication?", "o": ["Silence.", "Written messages.", "Spoken words.", "Sentence structure."], "a": 0, "tq": "أي مما يلي يُعد قناة من قنوات التواصل غير اللفظي؟", "to": ["الصمت.", "الرسائل المكتوبة.", "الكلمات المنطوقة.", "تركيب الجملة."]}, {"q": "When decoding nonverbal messages, which context should be considered when making judgments and drawing conclusions?", "o": ["Cultural context.", "Dictionary definitions.", "Grammatical rules.", "Spelling conventions."], "a": 0, "tq": "عند فك ترميز الرسائل غير اللفظية (تفسيرها)، أي سياق ينبغي مراعاته عند إصدار الأحكام واستخلاص النتائج؟", "to": ["السياق الثقافي.", "تعريفات القاموس.", "القواعد النحوية.", "قواعد الإملاء."]}];
+const $=id=>document.getElementById(id);
+const ar=t=>{const s=document.createElement('span');s.className='ar';s.dir='rtl';s.lang='ar';s.textContent=t;return s};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let last={};try{last=JSON.parse(localStorage.getItem('soc140-order'))||{}}catch(e){}
+let queue,done,missed,locked,timer;
+// New option order, always different from the previous time this question was shown
+function order(id){let p;do p=shuffle(Q[id].o.map((_,i)=>i));while(p.join()===last[id]);last[id]=p.join();try{localStorage.setItem('soc140-order',JSON.stringify(last))}catch(e){}return p}
+function start(){clearTimeout(timer);queue=shuffle(Q.map((_,i)=>i));done=0;missed=new Set();$('end').hidden=true;$('play').hidden=false;show()}
+function stats(){const w=queue.filter(i=>missed.has(i)).length;$('s1').textContent=done+' / '+Q.length;$('s2').textContent=queue.length;$('s3').textContent=w;
+ $('strip').innerHTML=Q.map((_,i)=>`<i class="${i<done?'ok':i>=Q.length-w?'wait':''}"></i>`).join('')}
+function show(){stats();if(!queue.length)return finish();
+ locked=false;const id=queue[0];$('again').hidden=!missed.has(id);$('q').textContent=Q[id].q;$('tq').textContent=Q[id].tq;$('msg').textContent='';$('msg').className='';
+ $('opts').replaceChildren(...order(id).map((oi,k)=>{const b=document.createElement('button');b.className='opt';
+  const l=document.createElement('span'),t=document.createElement('span');l.textContent='ABCD'[k];t.append(Q[id].o[oi],ar(Q[id].to[oi]));b.append(l,t);b.onclick=()=>answer(b,oi);return b}));
+ $('q').focus({preventScroll:true});if($('q').getBoundingClientRect().top<0)$('play').scrollIntoView()}
+function answer(b,oi){if(locked)return;locked=true;const id=queue.shift(),ok=oi===Q[id].a;
+ if(ok)done++;else{missed.add(id);queue.push(id)}
+ for(const x of $('opts').children)x.setAttribute('aria-disabled','true');
+ b.classList.add(ok?'ok':'no');$('msg').className=ok?'ok':'no';$('msg').textContent=ok?'✓ إجابة صحيحة':'✗ إجابة خاطئة، سيعود السؤال لاحقًا';
+ stats();timer=setTimeout(show,ok?700:1300)}
+function finish(){$('play').hidden=true;$('end').hidden=false;const f=Q.length-missed.size;
+ $('score').textContent=`أجبت على ${f} من ${Q.length} بشكل صحيح من أول محاولة.`+(missed.size?' راجع الأسئلة التي أخطأت فيها:':'');
+ $('missed').replaceChildren(...[...missed].map(i=>{const l=document.createElement('li'),b=document.createElement('b');l.textContent=Q[i].q;b.textContent='✓ '+Q[i].o[Q[i].a];l.append(ar(Q[i].tq));b.append(ar(Q[i].to[Q[i].a]));l.append(b);return l}))}
+function tr(h){document.body.classList.toggle('hide-tr',h);$('tr').textContent=h?'إظهار الترجمة':'إخفاء الترجمة'}
+$('tr').onclick=()=>{const h=!document.body.classList.contains('hide-tr');tr(h);try{localStorage.setItem('soc140-hide-tr',h?'1':'')}catch(e){}};
+try{tr(!!localStorage.getItem('soc140-hide-tr'))}catch(e){}
+$('restart').onclick=$('again2').onclick=start;
+document.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||$('play').hidden)return;const k='1234'.indexOf(e.key);if(k>=0&&$('opts').children[k])$('opts').children[k].click()});
+start();
 </script>
 </body>
 </html>
